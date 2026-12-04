@@ -1,0 +1,34 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node
+node_modules/
+
+# Secretos
+.env
+.env.*
+!.env.example
+
+# Sistema
+*.log
+Thumbs.db
+desktop.ini
+.DS_Store
+
+# Configuracion real (token del bot) - se sube solo config.example.json
+config.json
+
+# Conversaciones y memoria personal
+memoria/
+memoria.md
+diario.md
+
+# Audio y textos temporales
+*.wav
+*.ogg
+*.mp3
+temp_*.txt

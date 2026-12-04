@@ -1,0 +1,31 @@
+{
+  "botToken": "PEGA_AQUI_EL_TOKEN_DE_BOTFATHER",
+
+  "allowedUserIds": [],
+
+  "workingDirectory": "C:\\Users\\josse\\OneDrive\\Documentos\\Starog",
+
+  "permissionMode": "acceptEdits",
+
+  "sudo": {
+    "enabled": true,
+    "method": "windows",
+    "windowsUser": "josse",
+    "windowMinutes": 15,
+    "maxAttempts": 5
+  },
+
+  "allowShell": false,
+  "shellTimeoutSeconds": 120,
+
+  "timeoutSeconds": 900,
+
+  "showCost": true,
+
+  "model": "",
+
+  "claudePath": "",
+
+  "transcribeCommand": "",
+  "tts": { "mode": "auto", "voice": "es-CL-CatalinaNeural" }
+}

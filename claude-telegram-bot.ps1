@@ -284,6 +284,15 @@ function Send-File {
         return
     }
     $info = Get-Item $Path
+    # $DataDir guarda config.json (el token) y el log: nunca sale por Telegram,
+    # salvo las carpetas donde el bot deja lo que si envia (voz, capturas de pc.py).
+    # shortcut: compara rutas de texto; un nombre corto 8.3 o un enlace la esquivan.
+    $dentro = { param($dir) $info.FullName.StartsWith([IO.Path]::GetFullPath($dir).TrimEnd('\') + '\', [StringComparison]::OrdinalIgnoreCase) }
+    if ((& $dentro $DataDir) -and -not ((& $dentro $OutboxDir) -or (& $dentro (Join-Path $DataDir 'capturas')))) {
+        Write-Log "Bloqueado envio desde la carpeta de datos: $($info.Name)" 'Yellow'
+        Send-Reply $ChatId "Ese archivo no se puede enviar."
+        return
+    }
     if ($info.Length -eq 0) {
         Write-Log "No envio $($info.Name): el archivo esta vacio (0 bytes)." 'Yellow'
         return

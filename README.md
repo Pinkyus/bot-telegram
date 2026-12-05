@@ -100,7 +100,9 @@ El transcriptor es [`transcribir.py`](transcribir.py), y `config.json` lo llama 
 "transcribeCommand": "& \"...\\python.exe\" \"...\\transcribir.py\" {file}"
 ```
 
-`{file}` se reemplaza por la ruta del audio. Detecta el idioma solo. Tarda unos
+`{file}` se reemplaza por `$env:BOT_AUDIO`, una variable con la ruta del audio
+(así un nombre de archivo nunca se ejecuta como código). Déjalo sin comillas o
+entre comillas dobles; entre comillas simples llegaría el texto literal. Detecta el idioma solo. Tarda unos
 **14 segundos** para una nota de voz corta, de los cuales ~8 son cargar el
 modelo en cada llamada.
 

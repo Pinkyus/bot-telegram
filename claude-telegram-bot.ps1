@@ -447,7 +447,7 @@ function Invoke-Transcription {
         try {
             $p = Start-Process powershell -ArgumentList (Quote-Args @('-NoProfile', '-NonInteractive', '-Command', $cmd)) `
                                -NoNewWindow -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
-            if (-not $p.WaitForExit(300000)) { try { $p.Kill() } catch { }; return $null }
+            if (-not $p.WaitForExit(300000)) { Stop-ProcessTree -ProcId $p.Id; return $null }
             $out = Get-Content $o -Raw -Encoding UTF8
             if ($out -and $out.Trim()) { return $out.Trim() }
             $err = Get-Content $e -Raw -Encoding UTF8
@@ -823,8 +823,9 @@ $diario
             }
 
             if (((Get-Date) - $started).TotalSeconds -gt $timeoutSec) {
-                try { $proc.Kill() } catch { }
+                Stop-ProcessTree -ProcId $proc.Id   # tambien pc.py y powershell que haya lanzado
                 Remove-TgMessage -ChatId $ChatId -MessageId $statusId
+                if (-not $st.Started) { $st.SessionId = [guid]::NewGuid().ToString() }
                 return @{ Text = "Se agoto el tiempo ($timeoutSec s) tras $steps pasos. La sesion sigue viva, pregunta de nuevo o parte la tarea."; Files = @() }
             }
         }
@@ -1026,7 +1027,7 @@ Para que recuerde algo aunque se reinicie, dile: "graba esto: ...".
                                    -WorkingDirectory $st.Dir -NoNewWindow -PassThru `
                                    -RedirectStandardOutput $o -RedirectStandardError $e
                 if (-not $p.WaitForExit($shellTimeout * 1000)) {
-                    try { $p.Kill() } catch { }
+                    Stop-ProcessTree -ProcId $p.Id
                     Send-Reply $ChatId "Comando cortado a los $shellTimeout s."
                 } else {
                     $txt = ((Get-Content $o -Raw -Encoding UTF8) + "`n" + (Get-Content $e -Raw -Encoding UTF8)).Trim()

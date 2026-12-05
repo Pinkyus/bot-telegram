@@ -1106,6 +1106,12 @@ while ($script:running) {
                 continue
             }
 
+            # Solo chat privado: en un grupo las respuestas (y los archivos) las verian otros.
+            if ($msg.chat.type -ne 'private') {
+                Write-Log "Ignorado mensaje de $fromId en un chat '$($msg.chat.type)' ($chatId)" 'DarkYellow'
+                continue
+            }
+
             # --- comandos
             if ($text -and (Test-StopMessage $msg)) {
                 Send-Reply $chatId "No hay ninguna tarea en curso. (Mientras trabajo, /parar la corta al instante.)"

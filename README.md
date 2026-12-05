@@ -185,7 +185,7 @@ a @BotFather `/revoke` y pon el token nuevo con el instalador.
 ## Arranque automático (opcional)
 
 ```
-schtasks /create /tn "Claude Telegram Bot" /tr "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"C:\Users\josse\OneDrive\Documentos\Starog\Automatización\bot-telegram\claude-telegram-bot.ps1\"" /sc onlogon
+schtasks /create /tn "Claude Telegram Bot" /tr "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"C:\ruta\a\bot-telegram\claude-telegram-bot.ps1\"" /sc onlogon
 ```
 
 Se quita con `schtasks /delete /tn "Claude Telegram Bot" /f`.

@@ -3,14 +3,14 @@
 
   "allowedUserIds": [],
 
-  "workingDirectory": "C:\\Users\\josse\\OneDrive\\Documentos\\Starog",
+  "workingDirectory": "",
 
   "permissionMode": "acceptEdits",
 
   "sudo": {
     "enabled": true,
     "method": "windows",
-    "windowsUser": "josse",
+    "windowsUser": "",
     "windowMinutes": 15,
     "maxAttempts": 5
   },

@@ -429,7 +429,9 @@ function Invoke-Transcription {
     param([string]$Path)
     if (-not $cfg.transcribeCommand) { return $null }
     try {
-        $cmd = $cfg.transcribeCommand.Replace('{file}', '"' + $Path + '"')
+        # Comillas simples: el nombre del adjunto lo elige quien lo envio, y entre
+        # comillas dobles un "$(...)" en el nombre se ejecutaria.
+        $cmd = $cfg.transcribeCommand.Replace('{file}', "'" + $Path.Replace("'", "''") + "'")
         # Solo stdout: las librerias de Python escupen avisos por stderr y
         # ensuciarian la transcripcion.
         $o = [IO.Path]::GetTempFileName(); $e = [IO.Path]::GetTempFileName()

@@ -1094,92 +1094,100 @@ while ($script:running) {
             $msg = $u.message
             if (-not $msg) { continue }
 
-            $chatId = [int64]$msg.chat.id
-            $fromId = [int64]$msg.from.id
-            $text   = [string]$msg.text
-            $caption = [string]$msg.caption
+            # Un error en un mensaje no debe tumbar el resto del lote (los pendientes ya
+            # salieron de la cola y se perderian).
+            $chatId = 0
+            try {
+                $chatId = [int64]$msg.chat.id
+                $fromId = [int64]$msg.from.id
+                $text   = [string]$msg.text
+                $caption = [string]$msg.caption
 
-            if ($allowed.Count -eq 0 -or $fromId -notin $allowed) {
-                if ($text -and $text.Trim().ToLower().StartsWith('/id')) {
-                    Send-Reply $chatId "Tu ID de Telegram es: $fromId"
-                }
-                Write-Log "Ignorado mensaje de $fromId ($($msg.from.username))" 'DarkYellow'
-                continue
-            }
-
-            # Solo chat privado: en un grupo las respuestas (y los archivos) las verian otros.
-            if ($msg.chat.type -ne 'private') {
-                Write-Log "Ignorado mensaje de $fromId en un chat '$($msg.chat.type)' ($chatId)" 'DarkYellow'
-                continue
-            }
-
-            # --- comandos
-            if ($text -and (Test-StopMessage $msg)) {
-                Send-Reply $chatId "No hay ninguna tarea en curso. (Mientras trabajo, /parar la corta al instante.)"
-                continue
-            }
-            if ($text -and $text.StartsWith('/')) {
-                if (Invoke-BotCommand -ChatId $chatId -Text $text -Msg $msg) { continue }
-            }
-
-            # --- adjuntos
-            $attach = $null
-            try { $attach = Get-Attachment -Msg $msg -ChatId $chatId }
-            catch {
-                Write-Log "No pude bajar el adjunto: $($_.Exception.Message)" 'Red'
-                Send-Reply $chatId "No pude descargar ese archivo. Telegram limita las descargas de bots a 20 MB."
-                continue
-            }
-
-            $prompt = if ($text) { $text } elseif ($caption) { $caption } else { '' }
-            $files  = @()
-            $textoUsuario = $prompt   # lo que escribio Davis, limpio, para el diario
-
-            if ($attach) {
-                $files = @($attach.Path)
-                Write-Log "recibido $($attach.Kind): $($attach.Name)" 'DarkCyan'
-
-                $nota = ""
-                if ($attach.Kind -eq 'audio') {
-                    $tx = Invoke-Transcription -Path $attach.Path
-                    if ($tx) {
-                        $nota = "`n`nTranscripcion del audio:`n$tx"
-                    } else {
-                        $nota = "`n`n(Es un archivo de audio. No puedes escucharlo directamente: no hay transcriptor configurado. Dile al usuario que configure transcribeCommand si necesita esto.)"
+                if ($allowed.Count -eq 0 -or $fromId -notin $allowed) {
+                    if ($text -and $text.Trim().ToLower().StartsWith('/id')) {
+                        Send-Reply $chatId "Tu ID de Telegram es: $fromId"
                     }
+                    Write-Log "Ignorado mensaje de $fromId ($($msg.from.username))" 'DarkYellow'
+                    continue
                 }
-                elseif ($attach.Kind -eq 'video') {
-                    $nota = "`n`n(Es un video. Puedes ver sus metadatos, pero no su contenido visual ni su audio.)"
+
+                # Solo chat privado: en un grupo las respuestas (y los archivos) las verian otros.
+                if ($msg.chat.type -ne 'private') {
+                    Write-Log "Ignorado mensaje de $fromId en un chat '$($msg.chat.type)' ($chatId)" 'DarkYellow'
+                    continue
                 }
 
-                $textoUsuario = "$textoUsuario [envio un $($attach.Kind): $($attach.Name)]".Trim()
-                if (-not $prompt) { $prompt = "Te mando este archivo. Miralo y dime que ves." }
-                $prompt = "$prompt`n`nArchivo adjunto ($($attach.Kind)): $($attach.Path)$nota"
+                # --- comandos
+                if ($text -and (Test-StopMessage $msg)) {
+                    Send-Reply $chatId "No hay ninguna tarea en curso. (Mientras trabajo, /parar la corta al instante.)"
+                    continue
+                }
+                if ($text -and $text.StartsWith('/')) {
+                    if (Invoke-BotCommand -ChatId $chatId -Text $text -Msg $msg) { continue }
+                }
+
+                # --- adjuntos
+                $attach = $null
+                try { $attach = Get-Attachment -Msg $msg -ChatId $chatId }
+                catch {
+                    Write-Log "No pude bajar el adjunto: $($_.Exception.Message)" 'Red'
+                    Send-Reply $chatId "No pude descargar ese archivo. Telegram limita las descargas de bots a 20 MB."
+                    continue
+                }
+
+                $prompt = if ($text) { $text } elseif ($caption) { $caption } else { '' }
+                $files  = @()
+                $textoUsuario = $prompt   # lo que escribio Davis, limpio, para el diario
+
+                if ($attach) {
+                    $files = @($attach.Path)
+                    Write-Log "recibido $($attach.Kind): $($attach.Name)" 'DarkCyan'
+
+                    $nota = ""
+                    if ($attach.Kind -eq 'audio') {
+                        $tx = Invoke-Transcription -Path $attach.Path
+                        if ($tx) {
+                            $nota = "`n`nTranscripcion del audio:`n$tx"
+                        } else {
+                            $nota = "`n`n(Es un archivo de audio. No puedes escucharlo directamente: no hay transcriptor configurado. Dile al usuario que configure transcribeCommand si necesita esto.)"
+                        }
+                    }
+                    elseif ($attach.Kind -eq 'video') {
+                        $nota = "`n`n(Es un video. Puedes ver sus metadatos, pero no su contenido visual ni su audio.)"
+                    }
+
+                    $textoUsuario = "$textoUsuario [envio un $($attach.Kind): $($attach.Name)]".Trim()
+                    if (-not $prompt) { $prompt = "Te mando este archivo. Miralo y dime que ves." }
+                    $prompt = "$prompt`n`nArchivo adjunto ($($attach.Kind)): $($attach.Path)$nota"
+                }
+
+                if (-not $prompt) { continue }
+
+                Write-Log "<$fromId> $($prompt.Substring(0, [Math]::Min(120, $prompt.Length)))" 'White'
+
+                # Voz: siempre (on), nunca (off) o solo si el usuario mando nota de voz (auto)
+                $st = Get-ChatState -ChatId $chatId
+                $conVoz = ($st.Voz -eq 'on') -or ($st.Voz -eq 'auto' -and $msg.voice)
+                if ($conVoz -and $ttsDisponible) {
+                    $prompt += "`n`n(Tu respuesta tambien se leera en voz alta. Escribe como se habla: frases cortas, sin listas ni simbolos.)"
+                }
+
+                Send-Typing -ChatId $chatId
+                $r = Invoke-Claude -ChatId $chatId -Prompt $prompt -Files $files
+
+                if ($r.Text) { Send-Reply -ChatId $chatId -Text $r.Text | Out-Null }
+                foreach ($f in $r.Files) { Send-File -ChatId $chatId -Path $f }
+                if ($conVoz -and $r.Text -and -not $r.Parado) { Send-Voice -ChatId $chatId -Text $r.Text }
+
+                if ($r.Text -and -not $r.Parado) {
+                    Add-Diario -Canal 'Telegram' -Dijo $textoUsuario -Respondio $r.Text
+                }
+
+                Write-Log "respondido ($($r.Text.Length) chars, $($r.Files.Count) archivos$(if ($conVoz) { ', con voz' }))" 'DarkGray'
+            } catch {
+                Write-Log "Error atendiendo un mensaje: $($_.Exception.Message)" 'Red'
+                if ($chatId) { Send-Reply $chatId "Error: $($_.Exception.Message)" | Out-Null }
             }
-
-            if (-not $prompt) { continue }
-
-            Write-Log "<$fromId> $($prompt.Substring(0, [Math]::Min(120, $prompt.Length)))" 'White'
-
-            # Voz: siempre (on), nunca (off) o solo si el usuario mando nota de voz (auto)
-            $st = Get-ChatState -ChatId $chatId
-            $conVoz = ($st.Voz -eq 'on') -or ($st.Voz -eq 'auto' -and $msg.voice)
-            if ($conVoz -and $ttsDisponible) {
-                $prompt += "`n`n(Tu respuesta tambien se leera en voz alta. Escribe como se habla: frases cortas, sin listas ni simbolos.)"
-            }
-
-            Send-Typing -ChatId $chatId
-            $r = Invoke-Claude -ChatId $chatId -Prompt $prompt -Files $files
-
-            if ($r.Text) { Send-Reply -ChatId $chatId -Text $r.Text | Out-Null }
-            foreach ($f in $r.Files) { Send-File -ChatId $chatId -Path $f }
-            if ($conVoz -and $r.Text -and -not $r.Parado) { Send-Voice -ChatId $chatId -Text $r.Text }
-
-            if ($r.Text -and -not $r.Parado) {
-                Add-Diario -Canal 'Telegram' -Dijo $textoUsuario -Respondio $r.Text
-            }
-
-            Write-Log "respondido ($($r.Text.Length) chars, $($r.Files.Count) archivos$(if ($conVoz) { ', con voz' }))" 'DarkGray'
         }
     }
     catch [System.Net.WebException] {

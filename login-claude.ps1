@@ -6,6 +6,13 @@
 # esa carpeta no existe y hay que ir a la ruta real, bajo Packages\.
 function Get-ClaudeRoots {
     $roots = @()
+    # Layout nuevo (app 3.x, oct-2026): %LOCALAPPDATA%\Claude-Data\claude_<pkg>\claude-code\<version>\<hash>\claude.exe
+    $datos = Join-Path $env:LOCALAPPDATA 'Claude-Data'
+    if (Test-Path $datos) {
+        $roots += Get-ChildItem $datos -Directory -ErrorAction SilentlyContinue |
+                  ForEach-Object { Join-Path $_.FullName 'claude-code' }
+    }
+    # Layout viejo (app 1.x): dentro del contenedor MSIX, sin la carpeta de hash
     $pkgs = Join-Path $env:LOCALAPPDATA 'Packages'
     if (Test-Path $pkgs) {
         $roots += Get-ChildItem $pkgs -Directory -Filter 'Claude_*' -ErrorAction SilentlyContinue |
@@ -22,7 +29,13 @@ function Find-ClaudeExe {
         if (Test-Path $r) {
             $cands += Get-ChildItem $r -Directory -ErrorAction SilentlyContinue |
                       Sort-Object { try { [version]$_.Name } catch { [version]'0.0.0' } } -Descending |
-                      ForEach-Object { Join-Path $_.FullName 'claude.exe' }
+                      ForEach-Object {
+                          # El exe cuelga de la version, o un nivel mas abajo (carpeta de hash)
+                          Join-Path $_.FullName 'claude.exe'
+                          Get-ChildItem $_.FullName -Directory -ErrorAction SilentlyContinue |
+                              Sort-Object LastWriteTime -Descending |
+                              ForEach-Object { Join-Path $_.FullName 'claude.exe' }
+                      }
         }
     }
 

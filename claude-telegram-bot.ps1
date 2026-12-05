@@ -830,7 +830,8 @@ $diario
                 Stop-ProcessTree -ProcId $proc.Id   # tambien pc.py y powershell que haya lanzado
                 Remove-TgMessage -ChatId $ChatId -MessageId $statusId
                 if (-not $st.Started) { $st.SessionId = [guid]::NewGuid().ToString() }
-                return @{ Text = "Se agoto el tiempo ($timeoutSec s) tras $steps pasos. La sesion sigue viva, pregunta de nuevo o parte la tarea."; Files = @() }
+                $sigue = if ($st.Started) { 'La conversacion sigue' } else { 'Era el primer mensaje: la conversacion empieza de cero' }
+                return @{ Text = "Se agoto el tiempo ($timeoutSec s) tras $steps pasos y corte la tarea. $sigue; pregunta de nuevo o parte la tarea."; Files = @() }
             }
         }
 

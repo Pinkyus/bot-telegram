@@ -438,15 +438,19 @@ function Invoke-Transcription {
     param([string]$Path)
     if (-not $cfg.transcribeCommand) { return $null }
     try {
-        # Comillas simples: el nombre del adjunto lo elige quien lo envio, y entre
-        # comillas dobles un "$(...)" en el nombre se ejecutaria.
-        $cmd = $cfg.transcribeCommand.Replace('{file}', "'" + $Path.Replace("'", "''") + "'")
+        # La ruta NUNCA entra al texto del comando: el nombre del adjunto lo elige
+        # quien lo envio y cualquier comilla (incluidas las tipograficas) lo
+        # convertiria en codigo. El hijo hereda la ruta por variable de entorno.
+        $cmd = $cfg.transcribeCommand.Replace('{file}', '$env:BOT_AUDIO')
         # Solo stdout: las librerias de Python escupen avisos por stderr y
         # ensuciarian la transcripcion.
         $o = [IO.Path]::GetTempFileName(); $e = [IO.Path]::GetTempFileName()
         try {
-            $p = Start-Process powershell -ArgumentList (Quote-Args @('-NoProfile', '-NonInteractive', '-Command', $cmd)) `
-                               -NoNewWindow -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            $env:BOT_AUDIO = $Path
+            try {
+                $p = Start-Process powershell -ArgumentList (Quote-Args @('-NoProfile', '-NonInteractive', '-Command', $cmd)) `
+                                   -NoNewWindow -PassThru -RedirectStandardOutput $o -RedirectStandardError $e
+            } finally { Remove-Item Env:BOT_AUDIO -ErrorAction SilentlyContinue }
             if (-not $p.WaitForExit(300000)) { Stop-ProcessTree -ProcId $p.Id; return $null }
             $out = Get-Content $o -Raw -Encoding UTF8
             if ($out -and $out.Trim()) { return $out.Trim() }

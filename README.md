@@ -190,6 +190,15 @@ schtasks /create /tn "Claude Telegram Bot" /tr "powershell -NoProfile -WindowSty
 
 Se quita con `schtasks /delete /tn "Claude Telegram Bot" /f`.
 
+## Pruebas
+
+Corren sin red, sin el bot y sin tocar el config real:
+
+```
+python prueba-hablar.py      # limpieza del texto que se lee en voz alta
+python prueba-escapado.py    # la ruta del audio no puede inyectar comandos (solo usa el parser de PowerShell, no ejecuta nada)
+```
+
 ## Límites que siguen ahí
 
 - Atiende **un mensaje a la vez**; lo demás espera en cola.

@@ -279,11 +279,11 @@ function Remove-TgMessage {
 function Send-File {
     param([int64]$ChatId, [string]$Path, [string]$Caption = '', [switch]$AsVoice)
 
-    if (-not (Test-Path $Path -PathType Leaf)) {
+    if (-not (Test-Path -LiteralPath $Path -PathType Leaf)) {
         Send-Reply $ChatId "No pude enviar: no existe $Path"
         return
     }
-    $info = Get-Item $Path
+    $info = Get-Item -LiteralPath $Path
     # $DataDir guarda config.json (el token) y el log: nunca sale por Telegram,
     # salvo las carpetas donde el bot deja lo que si envia (voz, capturas de pc.py).
     # shortcut: compara rutas de texto; un nombre corto 8.3 o un enlace la esquivan.

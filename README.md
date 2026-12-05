@@ -100,7 +100,9 @@ El transcriptor es [`transcribir.py`](transcribir.py), y `config.json` lo llama 
 "transcribeCommand": "& \"...\\python.exe\" \"...\\transcribir.py\" {file}"
 ```
 
-`{file}` se reemplaza por la ruta del audio. Detecta el idioma solo. Tarda unos
+`{file}` se reemplaza por `$env:BOT_AUDIO`, una variable con la ruta del audio
+(así un nombre de archivo nunca se ejecuta como código). Déjalo sin comillas o
+entre comillas dobles; entre comillas simples llegaría el texto literal. Detecta el idioma solo. Tarda unos
 **14 segundos** para una nota de voz corta, de los cuales ~8 son cargar el
 modelo en cada llamada.
 
@@ -185,10 +187,19 @@ a @BotFather `/revoke` y pon el token nuevo con el instalador.
 ## Arranque automático (opcional)
 
 ```
-schtasks /create /tn "Claude Telegram Bot" /tr "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"C:\Users\josse\OneDrive\Documentos\Starog\Automatización\bot-telegram\claude-telegram-bot.ps1\"" /sc onlogon
+schtasks /create /tn "Claude Telegram Bot" /tr "powershell -NoProfile -WindowStyle Hidden -ExecutionPolicy Bypass -File \"C:\ruta\a\bot-telegram\claude-telegram-bot.ps1\"" /sc onlogon
 ```
 
 Se quita con `schtasks /delete /tn "Claude Telegram Bot" /f`.
+
+## Pruebas
+
+Corren sin red, sin el bot y sin tocar el config real:
+
+```
+python prueba-hablar.py      # limpieza del texto que se lee en voz alta
+python prueba-escapado.py    # la ruta del audio no puede inyectar comandos (solo usa el parser de PowerShell, no ejecuta nada)
+```
 
 ## Límites que siguen ahí
 

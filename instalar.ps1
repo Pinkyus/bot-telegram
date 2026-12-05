@@ -187,6 +187,11 @@ $cfg | ConvertTo-Json -Depth 6 | Out-File $ConfigPath -Encoding utf8 -Force
 try {
     icacls $ConfigPath /inheritance:r /grant:r "$($env:USERNAME):(F)" | Out-Null
 } catch { }
+# icacls no lanza excepcion al fallar: hay que mirar su codigo de salida
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "AVISO: no pude restringir los permisos de $ConfigPath (icacls salio con $LASTEXITCODE)." -ForegroundColor Yellow
+    Write-Host "       Otros usuarios de esta PC podrian leer el token." -ForegroundColor Yellow
+}
 
 # Borrar la copia que quedo en OneDrive, si la hay
 if (Test-Path $LocalCfg) {

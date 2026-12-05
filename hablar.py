@@ -71,10 +71,11 @@ def con_windows(texto: str, salida: str) -> str:
         "$s = New-Object System.Speech.Synthesis.SpeechSynthesizer;"
         "try { $s.SelectVoiceByHints('NotSet','NotSet',0,[Globalization.CultureInfo]'es-MX') } catch {};"
         "$s.SetOutputToWaveFile($env:HABLAR_OUT);"
-        "$s.Speak([IO.File]::ReadAllText($env:HABLAR_IN, [Text.Encoding]::UTF8));"
+        "$s.Speak($env:HABLAR_TXT);"
         "$s.Dispose()"
     )
-    env = dict(os.environ, HABLAR_IN=sys.argv[1], HABLAR_OUT=wav)
+    # El texto ya limpio (sin marcadores ni URLs); MAX_CHARS cabe de sobra en una variable de entorno.
+    env = dict(os.environ, HABLAR_TXT=texto, HABLAR_OUT=wav)
     subprocess.run(
         ["powershell", "-NoProfile", "-NonInteractive", "-Command", ps],
         env=env, check=True, capture_output=True,

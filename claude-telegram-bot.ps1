@@ -1191,7 +1191,7 @@ while ($script:running) {
                 Write-Log "respondido ($($r.Text.Length) chars, $($r.Files.Count) archivos$(if ($conVoz) { ', con voz' }))" 'DarkGray'
             } catch {
                 Write-Log "Error atendiendo un mensaje: $($_.Exception.Message)" 'Red'
-                if ($chatId) { Send-Reply $chatId "Error: $($_.Exception.Message)" | Out-Null }
+                if ($chatId) { Send-Reply $chatId "Error: algo fallo al atender este mensaje. El detalle quedo en el log del bot." | Out-Null }
             }
         }
     }
